@@ -2,90 +2,423 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>المخطِّط — ألترا ميديكا 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --brand:#0b6e99; --bg:#f6f8fa; --err:#b42318; }
+  :root {
+    --brand:#0B6E99; --brand-700:#08577A; --brand-50:#E7F2F7; --brand-100:#CDE5EF;
+    --accent:#14B8A6; --accent-50:#E6F7F5; --accent-ink:#0F766E;
+    --ink:#101828; --ink-2:#344054; --muted:#667085; --line:#E4E7EC; --bg:#F4F6F9; --surface:#FFFFFF;
+    --success:#079455; --success-50:#ECFDF3; --warn:#DC6803; --warn-50:#FFFAEB; --err:#D92D20; --err-50:#FEF3F2;
+    --grad: linear-gradient(135deg, #0B6E99 0%, #14B8A6 100%);
+    --shadow-sm: 0 1px 3px rgba(16,24,40,.05);
+    --shadow: 0 4px 16px rgba(16,24,40,.06);
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; color:var(--ink); background:var(--bg); }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px; min-height: 100vh; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-  h1 { font-size: 20px; margin:0; }
-  .who { font-size: 13px; color: var(--muted); }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
-  label { display:block; font-size:14px; margin:12px 0 6px; }
-  input, textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
-  button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--brand); border:1px solid var(--line); }
-  button:disabled { opacity:.6; cursor:default; }
-  .err { color:var(--err); font-size:14px; margin-top:10px; min-height:1em; }
-  #chat { flex:1; display:none; flex-direction:column; }
-  #log { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:4px 0 16px; }
-  .msg { max-width: 85%; padding:10px 14px; border-radius:12px; white-space:pre-wrap; line-height:1.6; }
-  .me { align-self:flex-start; background:var(--brand); color:#fff; }
-  .bot { align-self:flex-end; background:#fff; border:1px solid var(--line); }
-  .row { display:flex; gap:8px; align-items:flex-end; }
-  .row textarea { resize:vertical; min-height:48px; }
-  .note { font-size:12px; color:var(--muted); margin-top:8px; }
-  .icon { width:48px; height:48px; padding:0; font-size:20px; flex:none; }
-  .icon.on { background:var(--err); }
-  .toggle { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-top:8px; }
-  .toggle input { width:auto; }
-  #uploadPanel { display:none; margin-top:10px; }
-  #uploadPanel select, #uploadPanel input { margin-bottom:4px; }
-  select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  html, body { height: 100%; }
+  body { margin:0; font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; color:var(--ink); background:var(--bg); font-size:15px; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor:pointer; border:0; background:none; }
+  button:disabled { opacity:.55; cursor:default; }
+  svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .hidden { display:none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+
+  /* Buttons */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:12px; padding:10px 18px; font-weight:600; font-size:14px; transition: background .15s, transform .05s; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background:var(--brand); color:#fff; }
+  .btn-primary:hover:not(:disabled) { background:var(--brand-700); }
+  .btn-grad { background:var(--grad); color:#fff; box-shadow:0 8px 20px rgba(11,110,153,.18); }
+  .btn-ghost { background:var(--surface); color:var(--ink-2); border:1px solid var(--line); }
+  .btn-ghost:hover:not(:disabled) { background:var(--bg); }
+  .icon-btn { width:44px; height:44px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; flex:none; color:var(--ink-2); }
+  .icon-btn:hover:not(:disabled) { background:var(--bg); }
+
+  /* ---------- Login ---------- */
+  #login { display:grid; grid-template-columns: 600px 1fr; min-height:100vh; background:var(--surface); }
+  .login-form { display:flex; align-items:center; justify-content:center; padding:48px 80px; }
+  .login-form form { width:100%; max-width:440px; display:flex; flex-direction:column; gap:20px; }
+  .login-form h2 { margin:0; font-size:30px; font-weight:800; }
+  .login-form .sub { margin:6px 0 0; color:var(--muted); line-height:1.7; }
+  .field label { display:block; font-weight:600; font-size:14px; color:var(--ink-2); margin-bottom:8px; }
+  .input { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:0 16px; background:var(--surface); transition: border-color .15s, box-shadow .15s; }
+  .input:focus-within { border-color:var(--brand); box-shadow:0 0 0 4px rgba(11,110,153,.15); }
+  .input svg { color:var(--muted); }
+  .input:focus-within svg { color:var(--brand); }
+  .input input { flex:1; border:0; outline:0; padding:13px 0; background:transparent; font-size:15px; min-width:0; }
+  .input input[type=email], .input input[type=password] { direction:ltr; text-align:left; }
+  .login-form .btn-grad { padding:14px; font-size:16px; font-weight:700; }
+  .hint { display:flex; gap:10px; align-items:flex-start; background:var(--bg); border-radius:12px; padding:12px 14px; font-size:12.5px; color:var(--ink-2); line-height:1.7; }
+  .hint svg { color:var(--brand); width:18px; height:18px; margin-top:2px; }
+  .foot { text-align:center; font-size:12px; color:var(--muted); }
+  .err { color:var(--err); font-size:13.5px; min-height:1em; }
+  .login-brand { background: linear-gradient(135deg, #0A2540 0%, #08577A 60%, #14B8A6 100%); color:#fff; padding:72px; display:flex; flex-direction:column; justify-content:center; gap:28px; }
+  .login-brand .logo { width:64px; height:64px; border-radius:20px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; }
+  .login-brand .logo svg { width:32px; height:32px; }
+  .login-brand h1 { margin:0; font-size:40px; line-height:1.4; font-weight:800; }
+  .login-brand p { margin:0; font-size:17px; line-height:1.75; color:#D6EAF2; max-width:620px; }
+  .feats { display:flex; flex-direction:column; gap:14px; max-width:620px; }
+  .feat { display:flex; gap:14px; align-items:center; padding:14px 16px; border-radius:16px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); }
+  .feat .ic { width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.12); display:flex; align-items:center; justify-content:center; color:#7FE3D6; flex:none; }
+  .feat b { display:block; font-size:15px; }
+  .feat span { font-size:13px; color:#B9D6E2; }
+
+  /* ---------- App shell ---------- */
+  #app { display:grid; grid-template-columns: 288px 1fr 320px; height:100vh; height:100dvh; }
+  .sidebar { background:var(--surface); border-left:1px solid var(--line); padding:24px 16px; display:flex; flex-direction:column; gap:20px; overflow-y:auto; }
+  .context { background:var(--surface); border-right:1px solid var(--line); padding:24px 20px; display:flex; flex-direction:column; gap:20px; overflow-y:auto; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand .logo { width:44px; height:44px; border-radius:14px; background:var(--grad); color:#fff; display:flex; align-items:center; justify-content:center; flex:none; }
+  .brand b { display:block; font-size:20px; font-weight:800; line-height:1.4; }
+  .brand span { font-size:12px; color:var(--muted); }
+  .user-card { display:flex; align-items:center; gap:12px; background:var(--bg); border-radius:14px; padding:12px; }
+  .avatar { width:40px; height:40px; border-radius:50%; background:var(--brand-100); color:var(--brand-700); font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; }
+  .user-card b { display:block; font-size:14px; }
+  .user-card span { font-size:12px; color:var(--brand); font-weight:600; }
+  .sec-head { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; color:var(--ink-2); }
+  .sec-head small { font-weight:400; color:var(--muted); font-size:12px; }
+  .stages { display:flex; flex-direction:column; gap:2px; list-style:none; margin:0; padding:0; }
+  .stage { display:flex; align-items:center; gap:12px; padding:9px 12px; border-radius:12px; border:1px solid transparent; }
+  .stage .badge { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; font-size:13px; font-weight:700; order:-1; }
+  .stage .badge svg { width:15px; height:15px; }
+  .stage b { display:block; font-size:14px; line-height:1.5; }
+  .stage span { font-size:12px; color:var(--muted); line-height:1.5; }
+  .stage.done .badge { background:var(--success-50); color:var(--success); }
+  .stage.current { background:var(--brand-50); border-color:var(--brand-100); }
+  .stage.current .badge { background:var(--brand); color:#fff; }
+  .stage.current span { color:var(--brand); }
+  .stage.todo .badge { background:var(--bg); color:var(--muted); }
+  .stage.todo b { color:var(--muted); font-weight:500; }
+  .logout { margin-top:auto; display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:10px; color:var(--muted); font-size:13px; font-weight:500; }
+  .logout:hover { background:var(--bg); color:var(--ink-2); }
+
+  /* Context panel */
+  .context h3 { margin:0; font-size:16px; font-weight:700; }
+  .progress-card { background:var(--grad); border-radius:16px; padding:16px; color:#fff; display:flex; flex-direction:column; gap:12px; }
+  .progress-card .lbl { font-size:13px; font-weight:500; }
+  .progress-card .num { display:flex; align-items:baseline; gap:8px; }
+  .progress-card .num b { font-size:34px; font-weight:800; line-height:1.2; }
+  .progress-card .num span, .progress-card .cur { font-size:13px; }
+  .track { height:8px; border-radius:4px; background:rgba(255,255,255,.25); overflow:hidden; }
+  .track i { display:block; height:100%; width:0; background:#fff; border-radius:4px; transition: width .6s ease; }
+  .att-list, .saved-list { display:flex; flex-direction:column; gap:10px; }
+  .att { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; }
+  .att .ic, .picked .ic { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex:none; order:-1; }
+  .att .ic svg, .picked .ic svg { width:18px; height:18px; }
+  .att b { display:block; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .att span { font-size:12px; }
+  .att > div:not(.ic) { min-width:0; flex:1; }
+  .t-xls { background:var(--success-50); color:var(--success); }
+  .t-pdf { background:var(--err-50); color:var(--err); }
+  .t-doc { background:var(--brand-50); color:var(--brand); }
+  .c-ok { color:var(--success); } .c-wait { color:var(--warn); } .c-bad { color:var(--err); }
+  .link-btn { color:var(--brand); font-size:12px; font-weight:600; }
+  .saved { display:flex; gap:10px; align-items:flex-start; }
+  .saved::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-top:8px; flex:none; }
+  .saved small { display:block; font-size:11px; font-weight:600; color:var(--muted); }
+  .saved p { margin:0; font-size:13px; color:var(--ink-2); line-height:1.6; }
+  .empty { font-size:12.5px; color:var(--muted); }
+
+  /* Main */
+  .main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .topbar { display:flex; align-items:center; gap:12px; padding:14px 32px; background:var(--surface); border-bottom:1px solid var(--line); }
+  .topbar .title { flex:1; min-width:0; }
+  .topbar h1 { margin:0; font-size:18px; font-weight:700; line-height:1.5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .topbar .title span { font-size:12px; color:var(--muted); }
+  .menu-btn { display:none; background:var(--bg); }
+  .switch { display:inline-flex; align-items:center; gap:8px; background:var(--accent-50); color:var(--accent-ink); border-radius:999px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer; user-select:none; }
+  .switch input { appearance:none; -webkit-appearance:none; width:32px; height:18px; border-radius:9px; background:#B7C4CF; position:relative; margin:0; cursor:pointer; transition: background .15s; }
+  .switch input::after { content:""; position:absolute; top:2px; right:2px; width:14px; height:14px; border-radius:50%; background:#fff; transition: right .15s; }
+  .switch input:checked { background:var(--accent); }
+  .switch input:checked::after { right:16px; }
+  .switch svg { width:16px; height:16px; }
+  .mobile-stage { display:none; }
+
+  #log { flex:1; overflow-y:auto; padding:24px 40px 16px; display:flex; flex-direction:column; gap:18px; }
+  .day { align-self:center; font-size:12px; color:var(--muted); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:2px 12px; font-weight:500; }
+  .row { display:flex; flex-direction:column; max-width:min(680px, 88%); gap:6px; }
+  .row.me { align-self:flex-start; align-items:flex-start; }
+  .row.bot { align-self:flex-end; }
+  .row.bot .line { display:flex; gap:12px; align-items:flex-start; }
+  .bot-av { width:36px; height:36px; border-radius:12px; background:var(--grad); color:#fff; display:flex; align-items:center; justify-content:center; flex:none; order:2; }
+  .bot-av svg { width:18px; height:18px; }
+  .bubble { padding:12px 16px; border-radius:16px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; }
+  .row.me .bubble { background:var(--brand); color:#fff; border-top-right-radius:4px; }
+  .row.bot .bubble { background:var(--surface); border:1px solid var(--line); border-top-left-radius:4px; box-shadow:var(--shadow-sm); }
+  .meta { font-size:12px; color:var(--muted); }
+  .row.bot .meta { padding-left:48px; text-align:left; }
+  .file-card { display:flex; align-items:center; gap:12px; padding:12px 16px 12px 12px; border-radius:16px; border-top-right-radius:4px; background:var(--brand-50); border:1px solid var(--brand-100); }
+  .file-card .ic { width:44px; height:44px; border-radius:12px; background:var(--success); color:#fff; display:flex; align-items:center; justify-content:center; flex:none; }
+  .file-card b { display:block; font-size:14px; }
+  .file-card span { font-size:12px; color:var(--muted); }
+  .typing { display:flex; align-items:center; gap:10px; align-self:flex-end; font-size:12px; color:var(--muted); }
+  .dots { display:flex; gap:4px; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+  .dots i { width:7px; height:7px; border-radius:50%; background:var(--brand); animation: blink 1.2s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay:.2s; } .dots i:nth-child(3) { animation-delay:.4s; }
+  @keyframes blink { 0%,80%,100% { opacity:.25; } 40% { opacity:1; } }
+
+  .composer { padding:8px 40px 16px; display:flex; flex-direction:column; gap:10px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--brand-100); background:var(--surface); color:var(--brand); border-radius:999px; padding:6px 14px; font-size:13px; font-weight:600; }
+  .chip:hover { background:var(--brand-50); }
+  .chip svg { width:14px; height:14px; }
+  .box { display:flex; align-items:flex-end; gap:8px; background:var(--surface); border:1.5px solid var(--brand-100); border-radius:18px; padding:8px 16px 8px 8px; box-shadow:var(--shadow); transition: border-color .15s, background .15s; }
+  .box:focus-within { border-color:var(--brand); }
+  .box textarea { flex:1; border:0; outline:0; resize:none; background:transparent; font-size:15px; line-height:1.6; padding:10px 0; max-height:160px; min-height:44px; }
+  .box textarea::placeholder { color:var(--muted); }
+  #send { background:var(--brand); color:#fff; }
+  #send:hover:not(:disabled) { background:var(--brand-700); }
+  #send svg { transform: scaleX(-1); }
+  #mic { background:var(--accent-50); color:var(--accent-ink); }
+  #mic.on { background:var(--err); color:#fff; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(217,45,32,.45); } 70% { box-shadow:0 0 0 12px rgba(217,45,32,0); } 100% { box-shadow:0 0 0 0 rgba(217,45,32,0); } }
+  .box.rec { background:var(--err-50); border-color:#F8C9C4; }
+  .note { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; color:var(--muted); text-align:center; }
+  .note svg { width:14px; height:14px; }
+  #chatErr { text-align:center; min-height:0; }
+
+  /* Upload modal */
+  .overlay { position:fixed; inset:0; background:rgba(10,23,41,.45); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .modal { background:var(--surface); width:100%; max-width:580px; border-radius:20px; padding:24px; display:flex; flex-direction:column; gap:16px; box-shadow:0 24px 48px rgba(10,23,41,.25); max-height:calc(100dvh - 32px); overflow-y:auto; }
+  .modal-head { display:flex; gap:12px; align-items:flex-start; }
+  .modal-head div { flex:1; }
+  .modal-head h2 { margin:0; font-size:20px; font-weight:800; }
+  .modal-head p { margin:2px 0 0; font-size:13px; color:var(--muted); }
+  .modal-head .icon-btn { width:36px; height:36px; background:var(--bg); border-radius:10px; }
+  .drop { display:flex; flex-direction:column; align-items:center; gap:8px; padding:24px; border:1.5px dashed var(--brand); border-radius:16px; background:var(--brand-50); cursor:pointer; text-align:center; transition: background .15s; }
+  .drop.over { background:var(--brand-100); }
+  .drop .ic { width:52px; height:52px; border-radius:16px; background:var(--surface); color:var(--brand); display:flex; align-items:center; justify-content:center; }
+  .drop .ic svg { width:26px; height:26px; }
+  .drop b { font-size:15px; }
+  .drop span { font-size:12px; color:var(--muted); }
+  .picked { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; }
+  .picked > div:not(.ic) { flex:1; min-width:0; }
+  .picked b { display:block; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .picked span { font-size:12px; color:var(--muted); }
+  .bar { height:6px; border-radius:3px; background:var(--bg); overflow:hidden; margin:6px 0; }
+  .bar i { display:block; height:100%; width:35%; background:var(--brand); border-radius:3px; animation: slide 1.4s infinite ease-in-out; }
+  @keyframes slide { 0% { transform:translateX(120%); } 100% { transform:translateX(-300%); } }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .ctl label { display:block; font-size:13px; font-weight:600; color:var(--ink-2); margin-bottom:6px; }
+  .ctl input, .ctl select { width:100%; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:var(--surface); font-size:14px; outline:0; }
+  .ctl input:focus, .ctl select:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(11,110,153,.12); }
+  .modal-actions { display:flex; gap:10px; }
+  .modal-actions .btn-primary { flex:1; padding:12px; }
+  #upStatus { font-size:13px; color:var(--ink-2); }
+  #upStatus:empty { display:none; }
+
+  .scrim { display:none; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1240px) {
+    #app { grid-template-columns: 272px 1fr; }
+    .context { display:none; }
+  }
+  @media (max-width: 1100px) {
+    #login { grid-template-columns: 1fr 1fr; }
+    .login-form { padding:40px; }
+    .login-brand { padding:48px; }
+    .login-brand h1 { font-size:32px; }
+  }
+  @media (max-width: 860px) {
+    #login { grid-template-columns: 1fr; }
+    .login-brand { order:-1; padding:32px 24px; gap:16px; }
+    .login-brand h1 { font-size:26px; }
+    .login-brand p { font-size:15px; }
+    .feats { display:none; }
+    .login-form { padding:32px 24px 48px; align-items:flex-start; }
+    #app { grid-template-columns: 1fr; }
+    .sidebar { position:fixed; top:0; bottom:0; right:0; width:300px; max-width:86vw; z-index:40; transform:translateX(100%); transition: transform .25s ease; box-shadow: -12px 0 32px rgba(10,23,41,.15); }
+    body.drawer .sidebar { transform:none; }
+    body.drawer .scrim { display:block; position:fixed; inset:0; background:rgba(10,23,41,.35); z-index:30; }
+    .menu-btn { display:inline-flex; }
+    .topbar { padding:10px 16px; }
+    .topbar h1 { font-size:16px; }
+    .switch .lbl { display:none; }
+    .mobile-stage { display:flex; flex-direction:column; gap:8px; padding:10px 16px 12px; background:var(--surface); border-bottom:1px solid var(--line); }
+    .mobile-stage .r { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; }
+    .mobile-stage .r small { color:var(--brand); font-size:12px; font-weight:600; }
+    .segs { display:flex; gap:4px; }
+    .segs i { flex:1; height:5px; border-radius:3px; background:var(--line); }
+    .segs i.done { background:var(--success); } .segs i.current { background:var(--brand); }
+    #log { padding:16px; }
+    .row { max-width:92%; }
+    .composer { padding:8px 12px calc(12px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line); }
+    .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .chip { white-space:nowrap; }
+    .grid2 { grid-template-columns:1fr; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>المخطِّط — تخطيط التسويق 2027</h1>
-      <div class="who" id="who"></div>
-    </div>
-    <button class="ghost" id="logout" style="display:none">خروج</button>
-  </header>
 
-  <form class="card" id="login">
-    <p style="margin-top:0">سجّل الدخول بحسابك. هويتك ووحدتك تُؤخذ من الحساب نفسه.</p>
-    <label for="email">البريد الإلكتروني</label>
-    <input id="email" type="email" autocomplete="username" required>
-    <label for="password">كلمة المرور</label>
-    <input id="password" type="password" autocomplete="current-password" required>
-    <div style="margin-top:16px"><button type="submit" id="loginBtn">دخول</button></div>
-    <div class="err" id="loginErr"></div>
-  </form>
+<!-- SVG icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2Z"/><path d="M19 3v4"/><path d="M21 5h-4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 21h4a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/><path d="M8 17l-5-5 5-5"/><path d="M3 12h12"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+</svg>
 
-  <section id="chat">
-    <div id="log"></div>
-    <div class="row">
-      <textarea id="input" placeholder="اكتب رسالتك للمخطِّط..."></textarea>
-      <button id="attach" class="icon ghost" title="رفع مرفق" aria-label="رفع مرفق">📎</button>
-      <button id="mic" class="icon" title="تحدّث" aria-label="تحدّث">🎤</button>
-      <button id="send">إرسال</button>
-    </div>
-    <div class="card" id="uploadPanel">
-      <b>رفع مرفق للمعالجة</b>
-      <label for="upFile">الملف (Excel أو CSV أو PDF أو Word، حتى 20 ميغا)</label>
-      <input id="upFile" type="file" accept=".xlsx,.xls,.csv,.pdf,.docx">
-      <div class="grid2">
-        <div><label for="upCat">نوع المرفق</label>
-          <select id="upCat">
-            <option>مبيعات مستحضرات</option><option>أرقام تسويقية</option><option>دعم مادي</option>
-            <option>عينات طبية</option><option>نماذج ومواد</option><option>أخرى</option>
-          </select></div>
-        <div><label for="upPeriod">الفترة (مثل 2026 أو Q3-2026)</label><input id="upPeriod" type="text"></div>
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <div class="login-form">
+    <form id="loginForm" novalidate>
+      <div>
+        <h2>أهلاً بعودتك</h2>
+        <p class="sub">سجّل الدخول بحساب الشركة. صلاحيتك وجهتك تُحدَّدان من حسابك تلقائياً.</p>
       </div>
-      <div id="upUnitWrap" style="display:none"><label for="upUnit">الوحدة</label><select id="upUnit"></select></div>
-      <label for="upNote">ملاحظة (اختياري)</label><input id="upNote" type="text">
-      <div style="margin-top:12px;display:flex;gap:8px"><button id="upGo">ارفع وعالج</button><button class="ghost" id="upCancel">إلغاء</button></div>
-      <div class="note" id="upStatus"></div>
+      <div class="field">
+        <label for="email">البريد الإلكتروني</label>
+        <div class="input"><input id="email" type="email" autocomplete="username" required placeholder="name@company.com"><svg class="i"><use href="#i-mail"/></svg></div>
+      </div>
+      <div class="field">
+        <label for="password">كلمة المرور</label>
+        <div class="input"><input id="password" type="password" autocomplete="current-password" required><svg class="i"><use href="#i-key"/></svg></div>
+      </div>
+      <button type="submit" class="btn btn-grad" id="loginBtn">دخول</button>
+      <div class="err" id="loginErr" role="alert"></div>
+      <div class="hint"><svg class="i"><use href="#i-shield"/></svg><div>لا يوجد تسجيل ذاتي. حسابك يُنشأ من إدارة التسويق بحسب منصبك، مثل «مدير خط القلبية» أو «مدير مكتب الساحل». نسيت كلمة المرور؟ تواصل مع الإدارة.</div></div>
+      <div class="foot">ألترا ميديكا · إدارة التسويق · 2027</div>
+    </form>
+  </div>
+  <div class="login-brand">
+    <div class="logo"><svg class="i"><use href="#i-sparkles"/></svg></div>
+    <h1>خطة تسويق 2027،<br>مع مخطِّط يعرف خطّك جيداً.</h1>
+    <p>المخطِّط يقودك خطوة بخطوة من رؤى السوق حتى المبادرات، يقرأ ملفات مبيعاتك ويقترح الأرقام، وأنت تعتمد.</p>
+    <div class="feats">
+      <div class="feat"><div class="ic"><svg class="i"><use href="#i-target"/></svg></div><div><b>مسار واضح من ٨ مراحل</b><span>تعرف دائماً أين وصلت وما الخطوة التالية.</span></div></div>
+      <div class="feat"><div class="ic"><svg class="i"><use href="#i-upload"/></svg></div><div><b>ارفع Excel أو PDF أو Word</b><span>يستخرج الأرقام ويعرضها عليك قبل الحفظ.</span></div></div>
+      <div class="feat"><div class="ic"><svg class="i"><use href="#i-mic"/></svg></div><div><b>تكلّم بدل أن تكتب</b><span>بالعربية، ويقرأ لك الردود بصوت.</span></div></div>
+      <div class="feat"><div class="ic"><svg class="i"><use href="#i-shield"/></svg></div><div><b>بياناتك لجهتك فقط</b><span>لا يرى أي مدير بيانات خط أو مكتب آخر.</span></div></div>
     </div>
-    <label class="toggle"><input type="checkbox" id="speak" checked> اقرأ ردود المخطِّط بصوت عالٍ</label>
-    <div class="err" id="chatErr"></div>
-    <div class="note">كل ما تحفظه يُسجَّل باسم حسابك ووحدتك فقط.</div>
-  </section>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+  <aside class="sidebar" id="sidebar" aria-label="مسار التخطيط">
+    <div class="brand">
+      <div class="logo"><svg class="i"><use href="#i-sparkles"/></svg></div>
+      <div><b>المخطِّط</b><span>ألترا ميديكا · تسويق 2027</span></div>
+    </div>
+    <div class="user-card">
+      <div class="avatar" id="avatar">؟</div>
+      <div><b id="userName"></b><span id="userTitle"></span></div>
+    </div>
+    <div class="sec-head"><span>مسار التخطيط</span><small id="stageCount"></small></div>
+    <ol class="stages" id="stages"></ol>
+    <button class="logout" id="logout" type="button"><svg class="i"><use href="#i-logout"/></svg>تسجيل الخروج</button>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="القائمة"><svg class="i"><use href="#i-menu"/></svg></button>
+      <div class="title">
+        <h1 id="sessionTitle">جلسة التخطيط</h1>
+        <span id="sessionSub"></span>
+      </div>
+      <label class="switch" title="اقرأ ردود المخطِّط بصوت عالٍ">
+        <svg class="i"><use href="#i-volume"/></svg><span class="lbl">قراءة الردود بصوت</span>
+        <input type="checkbox" id="speak" checked aria-label="اقرأ ردود المخطِّط بصوت عالٍ">
+      </label>
+    </header>
+    <div class="mobile-stage" id="mobileStage">
+      <div class="r"><span id="mStageName">—</span><small id="mStageCount"></small></div>
+      <div class="segs" id="mSegs"></div>
+    </div>
+
+    <div id="log" aria-live="polite"></div>
+
+    <div class="composer">
+      <div class="chips" id="chips">
+        <button class="chip" type="button" data-q="أين وصلت خطتي؟ وما الخطوة التالية؟"><svg class="i"><use href="#i-sparkles"/></svg>أين وصلت خطتي؟</button>
+        <button class="chip" type="button" data-q="ماذا ينقص خطتي حتى أنهي المرحلة الحالية؟"><svg class="i"><use href="#i-sparkles"/></svg>ماذا ينقص خطتي؟</button>
+        <button class="chip" type="button" data-q="اعرض أفكاري المحفوظة"><svg class="i"><use href="#i-sparkles"/></svg>اعرض أفكاري المحفوظة</button>
+      </div>
+      <div class="box" id="box">
+        <textarea id="input" rows="1" placeholder="اكتب رسالتك للمخطِّط، أو اضغط الميكروفون وتكلّم…" aria-label="رسالتك"></textarea>
+        <button id="attach" class="icon-btn" type="button" title="رفع ملف" aria-label="رفع ملف"><svg class="i"><use href="#i-clip"/></svg></button>
+        <button id="mic" class="icon-btn" type="button" title="تحدّث" aria-label="تحدّث"><svg class="i"><use href="#i-mic"/></svg></button>
+        <button id="send" class="icon-btn" type="button" title="إرسال" aria-label="إرسال"><svg class="i"><use href="#i-send"/></svg></button>
+      </div>
+      <div class="err" id="chatErr" role="alert"></div>
+      <div class="note"><svg class="i"><use href="#i-shield"/></svg><span>كل ما تحفظه يُسجَّل باسمك ولجهتك فقط، ولا يراه مدير آخر.</span></div>
+    </div>
+  </main>
+
+  <aside class="context" aria-label="ملف الخطة">
+    <h3 id="ctxTitle">ملف الخطة</h3>
+    <div class="progress-card">
+      <div class="lbl" id="pcLabel">تقدّم خطة 2027</div>
+      <div class="num"><b id="pcDone">٠</b><span>من ٨ مراحل</span></div>
+      <div class="track"><i id="pcBar"></i></div>
+      <div class="cur" id="pcCurrent"></div>
+    </div>
+    <div class="sec-head"><span>مرفقاتي</span><button class="link-btn" type="button" id="ctxUpload">+ رفع ملف</button></div>
+    <div class="att-list" id="attList"><div class="empty">لا توجد ملفات بعد.</div></div>
+    <div class="sec-head"><span>آخر ما حُفظ</span></div>
+    <div class="saved-list" id="savedList"><div class="empty">لم يُحفظ شيء بعد.</div></div>
+  </aside>
+</div>
+
+<!-- ================= UPLOAD MODAL ================= -->
+<div class="overlay hidden" id="uploadPanel" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 id="upTitle">رفع ملف للمخطِّط</h2><p>يقرأ المخطِّط الملف ويستخرج الأرقام، ثم يعرضها عليك لتعتمدها.</p></div>
+      <button class="icon-btn" type="button" id="upClose" aria-label="إغلاق"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <label class="drop" id="drop" for="upFile">
+      <div class="ic"><svg class="i"><use href="#i-upload"/></svg></div>
+      <b>اسحب الملف إلى هنا، أو اختر من جهازك</b>
+      <span>Excel · CSV · PDF · Word — حتى ٢٠ ميغا</span>
+      <input id="upFile" class="sr" type="file" accept=".xlsx,.xls,.csv,.pdf,.docx">
+    </label>
+    <div class="picked hidden" id="picked">
+      <div class="ic" id="pickedIc"><svg class="i"><use href="#i-file"/></svg></div>
+      <div>
+        <b id="pickedName"></b>
+        <div class="bar hidden" id="upBar"><i></i></div>
+        <span id="pickedMeta"></span>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="ctl"><label for="upCat">نوع الملف</label>
+        <select id="upCat">
+          <option>مبيعات مستحضرات</option><option>أرقام تسويقية</option><option>دعم مادي</option>
+          <option>عينات طبية</option><option>نماذج ومواد</option><option>أخرى</option>
+        </select></div>
+      <div class="ctl"><label for="upPeriod">الفترة</label><input id="upPeriod" type="text" placeholder="مثل 2026 أو Q3-2026"></div>
+    </div>
+    <div class="grid2">
+      <div class="ctl hidden" id="upUnitWrap"><label for="upUnit">يخصّ</label><select id="upUnit"></select></div>
+      <div class="ctl"><label for="upNote">ملاحظة (اختياري)</label><input id="upNote" type="text" placeholder="مثال: أرقام نهاية الربع الثالث"></div>
+    </div>
+    <div id="upStatus" role="status"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" id="upCancel">إلغاء</button>
+      <button class="btn btn-primary" type="button" id="upGo"><svg class="i" style="width:18px;height:18px"><use href="#i-sparkles"/></svg>ارفع وابدأ المعالجة</button>
+    </div>
+  </div>
 </div>
 
 <script type="module">
@@ -97,23 +430,164 @@ const SUPABASE_KEY = 'sb_publishable_wdgVEAfq5XlX9HEwty4Jtw_KzJEDQEE';
 const AGENT_URL = 'https://segatech-website.app.n8n.cloud/webhook/mkt27-planner';
 const ATTACH_URL = 'https://segatech-website.app.n8n.cloud/webhook/mkt27-attachment';
 let ME = null;
+let UNIT_NAME = '';
 
 const ROLE_AR = { manager: 'مدير وحدة', mkt_admin: 'إدارة التسويق', ceo: 'المدير التنفيذي' };
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
+const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+const svg = (name) => `<svg class="i"><use href="#i-${name}"/></svg>`;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const timeNow = () => new Date().toLocaleTimeString('ar-SY', { hour: 'numeric', minute: '2-digit' });
+
+// Planning stages; a stage counts as done when its tables hold at least one row the user can see (RLS applies).
+const STAGES = [
+  { name: 'رؤى السوق', tables: ['insights'] },
+  { name: 'الأفكار والفرص', tables: ['ideas'] },
+  { name: 'الرؤية والركائز', tables: ['vision', 'pillars'], central: true },
+  { name: 'الأهداف الاستراتيجية', tables: ['strategic_objectives'], central: true },
+  { name: 'طموح الوحدة', tables: ['unit_ambitions'] },
+  { name: 'الشرائح والتموضع', tables: ['segments', 'positioning'] },
+  { name: 'الاستراتيجيات', tables: ['strategies'] },
+  { name: 'الأهداف والمبادرات', tables: ['objectives', 'initiatives'] },
+];
+
+// ---------- Messages ----------
+function scrollDown() { $('log').scrollTop = $('log').scrollHeight; }
 
 function add(text, who) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + who;
-  d.textContent = text;
-  $('log').appendChild(d);
-  $('log').scrollTop = $('log').scrollHeight;
+  const row = el('div', 'row ' + who);
+  if (who === 'bot') {
+    const line = el('div', 'line');
+    line.appendChild(el('div', 'bubble', text));
+    const av = el('div', 'bot-av'); av.innerHTML = svg('sparkles');
+    line.appendChild(av);
+    row.appendChild(line);
+    row.appendChild(el('div', 'meta', 'المخطِّط · ' + timeNow()));
+  } else {
+    row.appendChild(el('div', 'bubble', text));
+    row.appendChild(el('div', 'meta', 'أنت · ' + timeNow()));
+  }
+  $('log').appendChild(row);
+  scrollDown();
 }
 
+function addFileCard(name, sub) {
+  const row = el('div', 'row me');
+  const card = el('div', 'file-card');
+  const ic = el('div', 'ic'); ic.innerHTML = svg('file');
+  const t = el('div'); t.appendChild(el('b', null, name)); t.appendChild(el('span', null, sub));
+  card.appendChild(ic); card.appendChild(t);
+  row.appendChild(card);
+  row.appendChild(el('div', 'meta', 'أنت · ' + timeNow()));
+  $('log').appendChild(row);
+  scrollDown();
+}
+
+let typingEl = null;
+function typing(on, label = 'المخطِّط يفكّر…') {
+  if (on && !typingEl) {
+    typingEl = el('div', 'typing');
+    typingEl.appendChild(el('span', null, label));
+    const d = el('div', 'dots'); d.innerHTML = '<i></i><i></i><i></i>';
+    typingEl.appendChild(d);
+    $('log').appendChild(typingEl); scrollDown();
+  } else if (!on && typingEl) { typingEl.remove(); typingEl = null; }
+}
+
+// ---------- Side panels ----------
+async function countRows(table) {
+  const { count, error } = await sb.from(table).select('*', { count: 'exact', head: true });
+  return error ? 0 : (count || 0);
+}
+
+async function loadProgress() {
+  const counts = await Promise.all(STAGES.map(async (s) => (await Promise.all(s.tables.map(countRows))).reduce((a, b) => a + b, 0)));
+  let current = counts.findIndex((c) => c === 0);
+  if (current === -1) current = STAGES.length;
+  const done = current;
+  const list = $('stages'); list.innerHTML = '';
+  const segs = $('mSegs'); segs.innerHTML = '';
+  STAGES.forEach((s, i) => {
+    const state = i < current ? 'done' : i === current ? 'current' : 'todo';
+    const li = el('li', 'stage ' + state);
+    const t = el('div'); t.style.flex = '1';
+    t.appendChild(el('b', null, AR(i + 1) + '. ' + s.name));
+    const sub = state === 'done' ? (s.central ? 'مكتملة · من إدارة التسويق' : 'مكتملة')
+      : state === 'current' ? 'قيد العمل الآن' : 'تُفتح بعد المرحلة السابقة';
+    t.appendChild(el('span', null, sub));
+    const b = el('div', 'badge');
+    b.innerHTML = state === 'done' ? svg('check') : state === 'todo' ? svg('lock') : AR(i + 1);
+    li.appendChild(t); li.appendChild(b);
+    list.appendChild(li);
+    segs.appendChild(el('i', state));
+  });
+  const curName = current < STAGES.length ? STAGES[current].name : 'اكتملت كل المراحل';
+  $('stageCount').textContent = AR(done) + ' من ٨';
+  $('pcDone').textContent = AR(done);
+  $('pcBar').style.width = (done / STAGES.length * 100) + '%';
+  $('pcCurrent').textContent = 'المرحلة الحالية: ' + curName;
+  $('sessionSub').textContent = 'المرحلة الحالية: ' + curName;
+  $('mStageName').textContent = 'المرحلة الحالية: ' + curName;
+  $('mStageCount').textContent = AR(Math.min(current + 1, 8)) + ' من ٨';
+}
+
+function fileKind(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (['xlsx', 'xls', 'csv'].includes(ext)) return { cls: 't-xls', label: ext === 'csv' ? 'CSV' : 'Excel' };
+  if (ext === 'pdf') return { cls: 't-pdf', label: 'PDF' };
+  return { cls: 't-doc', label: 'Word' };
+}
+const baseName = (n) => n.replace(/\.[^.]+$/, '');
+
+async function loadAttachments() {
+  const { data, error } = await sb.from('attachments')
+    .select('code, file_name, status, created_at').order('created_at', { ascending: false }).limit(4);
+  const box = $('attList');
+  if (error || !data || !data.length) { box.innerHTML = '<div class="empty">لا توجد ملفات بعد.</div>'; return; }
+  const codes = data.map((a) => a.code);
+  const { data: facts } = await sb.from('attachment_facts').select('attachment_code').in('attachment_code', codes);
+  const nFacts = {}; (facts || []).forEach((f) => { nFacts[f.attachment_code] = (nFacts[f.attachment_code] || 0) + 1; });
+  box.innerHTML = '';
+  data.forEach((a) => {
+    const k = fileKind(a.file_name || '');
+    const row = el('div', 'att');
+    const t = el('div');
+    t.appendChild(el('b', null, baseName(a.file_name || 'ملف')));
+    const st = String(a.status || '');
+    const n = nFacts[a.code] || 0;
+    let txt, cls;
+    if (/خطأ|فشل|تعذ|error|fail/i.test(st)) { txt = 'تعذّرت المعالجة'; cls = 'c-bad'; }
+    else if (n > 0 || /معالج|processed|done/i.test(st)) { txt = 'تمت المعالجة · ' + AR(n) + ' رقماً'; cls = 'c-ok'; }
+    else { txt = 'قيد القراءة…'; cls = 'c-wait'; }
+    t.appendChild(el('span', cls, k.label + ' · ' + txt));
+    const ic = el('div', 'ic ' + k.cls); ic.innerHTML = svg('file');
+    row.appendChild(t); row.appendChild(ic);
+    box.appendChild(row);
+  });
+}
+
+async function loadSaved() {
+  const [ins, ide] = await Promise.all([
+    sb.from('insights').select('fact, created_at').order('created_at', { ascending: false }).limit(3),
+    sb.from('ideas').select('idea, created_at').order('created_at', { ascending: false }).limit(3),
+  ]);
+  const items = [
+    ...((ins.data || []).map((r) => ({ k: 'رؤية', v: r.fact, t: r.created_at }))),
+    ...((ide.data || []).map((r) => ({ k: 'فكرة', v: r.idea, t: r.created_at }))),
+  ].filter((x) => x.v).sort((a, b) => String(b.t || '').localeCompare(String(a.t || ''))).slice(0, 4);
+  const box = $('savedList');
+  if (!items.length) { box.innerHTML = '<div class="empty">لم يُحفظ شيء بعد.</div>'; return; }
+  box.innerHTML = '';
+  items.forEach((x) => { const d = el('div', 'saved'); const w = el('div'); w.appendChild(el('small', null, x.k)); w.appendChild(el('p', null, x.v)); d.appendChild(w); box.appendChild(d); });
+}
+
+function refreshPanels() { loadProgress().catch(() => {}); loadAttachments().catch(() => {}); loadSaved().catch(() => {}); }
+
+// ---------- Auth ----------
 async function showApp(session) {
   if (!session) {
-    $('login').style.display = 'block'; $('chat').style.display = 'none';
-    $('logout').style.display = 'none'; $('who').textContent = '';
+    $('login').classList.remove('hidden'); $('app').classList.add('hidden');
     return;
   }
   const { data: p, error } = await sb.from('profiles')
@@ -124,17 +598,29 @@ async function showApp(session) {
     return;
   }
   ME = p;
+  const { data: u } = await sb.from('units').select('name_ar').eq('code', p.unit_code).maybeSingle();
+  UNIT_NAME = (u && u.name_ar) || '';
   if (p.role === 'ceo' || p.role === 'mkt_admin') {
     const { data: units } = await sb.from('units').select('code, name_ar').order('name_ar');
-    $('upUnit').innerHTML = (units || []).map(u => `<option value="${u.code}" ${u.code === p.unit_code ? 'selected' : ''}>${u.name_ar}</option>`).join('');
-    $('upUnitWrap').style.display = 'block';
+    $('upUnit').innerHTML = '';
+    (units || []).forEach((x) => { const o = el('option', null, x.name_ar); o.value = x.code; if (x.code === p.unit_code) o.selected = true; $('upUnit').appendChild(o); });
+    $('upUnitWrap').classList.remove('hidden');
   }
-  $('who').textContent = `${p.full_name} · ${p.title || ROLE_AR[p.role] || ''}`;
-  $('login').style.display = 'none'; $('chat').style.display = 'flex'; $('logout').style.display = 'inline-block';
-  if (!$('log').children.length) add('أهلاً ' + p.full_name + '. اكتب «ابدأ» ليعرض لك المخطِّط أين وصلت وحدتك.', 'bot');
+  $('userName').textContent = p.full_name;
+  $('userTitle').textContent = p.title || ROLE_AR[p.role] || '';
+  $('avatar').textContent = (p.full_name || '؟').trim().charAt(0);
+  $('sessionTitle').textContent = UNIT_NAME ? 'جلسة التخطيط — ' + UNIT_NAME : 'جلسة التخطيط';
+  $('ctxTitle').textContent = UNIT_NAME ? 'ملف ' + UNIT_NAME : 'ملف الخطة';
+  $('pcLabel').textContent = UNIT_NAME ? 'تقدّم خطة ' + UNIT_NAME + ' 2027' : 'تقدّم خطة 2027';
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  if (!$('log').children.length) {
+    $('log').appendChild(el('div', 'day', 'اليوم'));
+    add('أهلاً ' + p.full_name + '. اكتب «ابدأ» أو اختر اقتراحاً من الأسفل ليعرض لك المخطِّط أين وصلت خطتك.', 'bot');
+  }
+  refreshPanels();
 }
 
-$('login').addEventListener('submit', async (e) => {
+$('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('loginErr').textContent = ''; $('loginBtn').disabled = true;
   const { data, error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
@@ -143,14 +629,16 @@ $('login').addEventListener('submit', async (e) => {
   showApp(data.session);
 });
 
-$('logout').addEventListener('click', async () => { await sb.auth.signOut(); $('log').innerHTML = ''; showApp(null); });
+$('logout').addEventListener('click', async () => { await sb.auth.signOut(); $('log').innerHTML = ''; document.body.classList.remove('drawer'); showApp(null); });
 
+// ---------- Chat ----------
 async function send(preset, hidden) {
   const text = (typeof preset === 'string' ? preset : $('input').value).trim();
   if (!text) return;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return showApp(null);
-  add(text, 'me'); $('input').value = ''; $('send').disabled = true; $('chatErr').textContent = '';
+  add(text, 'me'); $('input').value = ''; autoGrow(); $('send').disabled = true; $('chatErr').textContent = '';
+  typing(true);
   try {
     const r = await fetch(AGENT_URL, {
       method: 'POST',
@@ -161,18 +649,51 @@ async function send(preset, hidden) {
     if (r.status === 401) { $('chatErr').textContent = j.error || 'انتهت الجلسة، سجّل الدخول من جديد.'; return; }
     if (!r.ok) throw new Error(r.status);
     if (!j.reply) throw new Error('empty');
+    typing(false);
     add(j.reply, 'bot');
     say(j.reply);
+    refreshPanels();
   } catch (err) {
     $('chatErr').textContent = 'تعذّر الوصول إلى المخطِّط الآن. حاول بعد قليل.';
-  } finally { $('send').disabled = false; }
+  } finally { typing(false); $('send').disabled = false; }
 }
-$('send').addEventListener('click', () => send());
 
-$('attach').addEventListener('click', () => {
-  const p = $('uploadPanel'); p.style.display = p.style.display === 'block' ? 'none' : 'block';
-});
-$('upCancel').addEventListener('click', () => { $('uploadPanel').style.display = 'none'; });
+$('send').addEventListener('click', () => send());
+$('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+function autoGrow() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
+$('input').addEventListener('input', autoGrow);
+document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => send(c.dataset.q)));
+
+// Drawer (mobile)
+$('menuBtn').addEventListener('click', () => document.body.classList.add('drawer'));
+$('scrim').addEventListener('click', () => document.body.classList.remove('drawer'));
+
+// ---------- Upload ----------
+function openUpload() { $('uploadPanel').classList.remove('hidden'); $('upStatus').textContent = ''; document.body.classList.remove('drawer'); }
+function closeUpload() { $('uploadPanel').classList.add('hidden'); }
+function resetUpload() { $('upFile').value = ''; $('upNote').value = ''; $('picked').classList.add('hidden'); $('upBar').classList.add('hidden'); $('upStatus').textContent = ''; }
+$('attach').addEventListener('click', openUpload);
+$('ctxUpload').addEventListener('click', openUpload);
+$('upCancel').addEventListener('click', closeUpload);
+$('upClose').addEventListener('click', closeUpload);
+$('uploadPanel').addEventListener('click', (e) => { if (e.target === $('uploadPanel')) closeUpload(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeUpload(); document.body.classList.remove('drawer'); } });
+
+function showPicked() {
+  const f = $('upFile').files[0];
+  if (!f) { $('picked').classList.add('hidden'); return; }
+  const k = fileKind(f.name);
+  $('pickedIc').className = 'ic ' + k.cls;
+  $('pickedName').textContent = baseName(f.name);
+  $('pickedMeta').textContent = k.label + ' · ' + AR(Math.max(1, Math.round(f.size / 1024))) + ' ك.ب';
+  $('picked').classList.remove('hidden');
+}
+$('upFile').addEventListener('change', showPicked);
+const drop = $('drop');
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) { $('upFile').files = e.dataTransfer.files; showPicked(); } });
+
 $('upGo').addEventListener('click', async () => {
   const f = $('upFile').files[0];
   const st = $('upStatus');
@@ -182,35 +703,44 @@ $('upGo').addEventListener('click', async () => {
   if (!['xlsx','xls','csv','pdf','docx'].includes(ext)) { st.textContent = 'نوع الملف غير مدعوم. المدعوم: Excel وCSV وPDF وWord (docx).'; return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return showApp(null);
-  const unit = ($('upUnitWrap').style.display === 'block' ? $('upUnit').value : ME.unit_code);
+  const unit = (!$('upUnitWrap').classList.contains('hidden') ? $('upUnit').value : ME.unit_code);
   const path = `${unit}/${crypto.randomUUID()}.${ext}`;
-  $('upGo').disabled = true;
+  $('upGo').disabled = true; $('upBar').classList.remove('hidden');
+  let closed = false;
   try {
-    st.textContent = 'جاري الرفع...';
+    st.textContent = 'جاري الرفع…';
     const up = await sb.storage.from('uploads').upload(path, f, { contentType: f.type || undefined });
     if (up.error) throw new Error('رفع الملف: ' + up.error.message);
     const ins = await sb.from('attachments').insert({ unit_code: unit, file_path: path, file_name: f.name, mime_type: f.type,
       category: $('upCat').value, period: $('upPeriod').value.trim() || null, note: $('upNote').value.trim() || null }).select('code').single();
     if (ins.error) throw new Error('تسجيل المرفق: ' + ins.error.message);
     const code = ins.data.code;
-    st.textContent = 'تم الرفع. المخطِّط يقرأ الملف ويستخرج الأرقام، قد يأخذ دقيقة...';
+    closeUpload(); closed = true;
+    addFileCard(baseName(f.name), [$('upCat').value, $('upPeriod').value.trim(), fileKind(f.name).label].filter(Boolean).join(' · '));
+    typing(true, 'المخطِّط يقرأ الملف ويستخرج الأرقام، قد يأخذ دقيقة…');
+    loadAttachments().catch(() => {});
     const r = await fetch(ATTACH_URL, { method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
       body: JSON.stringify({ attachment_code: code }) });
     const j = await r.json().catch(() => ({}));
+    typing(false);
     if (!r.ok) throw new Error(j.error || ('معالجة الملف: ' + r.status));
-    add(`📎 ${f.name}\nاستُخرج ${j.count} رقماً مقترحاً.\n\n${j.summary || ''}`, 'bot');
-    st.textContent = ''; $('upFile').value = ''; $('upNote').value = ''; $('uploadPanel').style.display = 'none';
+    add(`استُخرج ${AR(j.count ?? 0)} رقماً مقترحاً من «${baseName(f.name)}».\n\n${j.summary || ''}`.trim(), 'bot');
+    resetUpload();
     send(`رفعت الملف «${f.name}». راجع معي الأرقام المستخرجة منه.`, `[مرجع داخلي للمرفق: ${code}]`);
   } catch (err) {
-    st.textContent = 'تعذّر: ' + err.message;
-  } finally { $('upGo').disabled = false; }
+    typing(false);
+    if (closed) $('chatErr').textContent = 'تعذّر: ' + err.message;
+    else st.textContent = 'تعذّر: ' + err.message;
+    loadAttachments().catch(() => {});
+  } finally { $('upGo').disabled = false; $('upBar').classList.add('hidden'); }
 });
-$('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
 
-// ---- Voice: speech-to-text (mic) and text-to-speech (replies), in the browser ----
+// ---------- Voice: speech-to-text (mic) and text-to-speech (replies), in the browser ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, listening = false;
+if (window.matchMedia('(max-width: 860px)').matches) $('input').placeholder = 'اكتب أو اضغط الميكروفون وتكلّم…';
+const PH = $('input').placeholder;
 if (!SR) {
   $('mic').style.display = 'none';
 } else {
@@ -219,21 +749,27 @@ if (!SR) {
   rec.interimResults = true;
   rec.continuous = false;
   let finalText = '';
-  rec.onstart = () => { listening = true; finalText = ''; $('mic').classList.add('on'); $('mic').textContent = '■'; };
+  rec.onstart = () => {
+    listening = true; finalText = '';
+    $('mic').classList.add('on'); $('mic').innerHTML = svg('stop'); $('mic').setAttribute('aria-label', 'إيقاف');
+    $('box').classList.add('rec'); $('input').placeholder = 'أستمع إليك… اضغط ■ للإيقاف والإرسال';
+  };
   rec.onresult = (e) => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
       else interim += e.results[i][0].transcript;
     }
-    $('input').value = (finalText + interim).trim();
+    $('input').value = (finalText + interim).trim(); autoGrow();
   };
   rec.onerror = (e) => {
     if (e.error === 'not-allowed') $('chatErr').textContent = 'اسمح للمتصفح باستخدام الميكروفون ثم حاول مجدداً.';
     else if (e.error !== 'no-speech' && e.error !== 'aborted') $('chatErr').textContent = 'تعذّر التعرف على الصوت، حاول مجدداً.';
   };
   rec.onend = () => {
-    listening = false; $('mic').classList.remove('on'); $('mic').textContent = '🎤';
+    listening = false;
+    $('mic').classList.remove('on'); $('mic').innerHTML = svg('mic'); $('mic').setAttribute('aria-label', 'تحدّث');
+    $('box').classList.remove('rec'); $('input').placeholder = PH;
     if (finalText.trim()) send();
   };
   $('mic').addEventListener('click', () => {
