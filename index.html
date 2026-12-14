@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المخطِّط — ألترا ميديكا 2027</title>
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --brand:#0b6e99; --bg:#f6f8fa; --err:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px; min-height: 100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  h1 { font-size: 20px; margin:0; }
+  .who { font-size: 13px; color: var(--muted); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
+  label { display:block; font-size:14px; margin:12px 0 6px; }
+  input, textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--brand); border:1px solid var(--line); }
+  button:disabled { opacity:.6; cursor:default; }
+  .err { color:var(--err); font-size:14px; margin-top:10px; min-height:1em; }
+  #chat { flex:1; display:none; flex-direction:column; }
+  #log { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:4px 0 16px; }
+  .msg { max-width: 85%; padding:10px 14px; border-radius:12px; white-space:pre-wrap; line-height:1.6; }
+  .me { align-self:flex-start; background:var(--brand); color:#fff; }
+  .bot { align-self:flex-end; background:#fff; border:1px solid var(--line); }
+  .row { display:flex; gap:8px; align-items:flex-end; }
+  .row textarea { resize:vertical; min-height:48px; }
+  .note { font-size:12px; color:var(--muted); margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>المخطِّط — تخطيط التسويق 2027</h1>
+      <div class="who" id="who"></div>
+    </div>
+    <button class="ghost" id="logout" style="display:none">خروج</button>
+  </header>
+
+  <form class="card" id="login">
+    <p style="margin-top:0">سجّل الدخول بحسابك. هويتك ووحدتك تُؤخذ من الحساب نفسه.</p>
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">كلمة المرور</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <div style="margin-top:16px"><button type="submit" id="loginBtn">دخول</button></div>
+    <div class="err" id="loginErr"></div>
+  </form>
+
+  <section id="chat">
+    <div id="log"></div>
+    <div class="row">
+      <textarea id="input" placeholder="اكتب رسالتك للمخطِّط..."></textarea>
+      <button id="send">إرسال</button>
+    </div>
+    <div class="err" id="chatErr"></div>
+    <div class="note">كل ما تحفظه يُسجَّل باسم حسابك ووحدتك فقط.</div>
+  </section>
+</div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+// Public values (safe to ship to the browser; access is enforced by RLS).
+const SUPABASE_URL = 'https://pjfhgshpsukpkgplcelx.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_wdgVEAfq5XlX9HEwty4Jtw_KzJEDQEE';
+const AGENT_URL = 'https://segatech-website.app.n8n.cloud/webhook/mkt27-planner';
+
+const ROLE_AR = { manager: 'مدير وحدة', mkt_admin: 'إدارة التسويق', ceo: 'المدير التنفيذي' };
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+
+function add(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  $('log').appendChild(d);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+async function showApp(session) {
+  if (!session) {
+    $('login').style.display = 'block'; $('chat').style.display = 'none';
+    $('logout').style.display = 'none'; $('who').textContent = '';
+    return;
+  }
+  const { data: p, error } = await sb.from('profiles')
+    .select('full_name, unit_code, role, active').eq('user_id', session.user.id).maybeSingle();
+  if (error || !p || !p.active) {
+    $('loginErr').textContent = 'حسابك غير مفعّل في النظام بعد. تواصل مع الإدارة.';
+    await sb.auth.signOut();
+    return;
+  }
+  $('who').textContent = `${p.full_name} · ${ROLE_AR[p.role] || p.role} · ${p.unit_code}`;
+  $('login').style.display = 'none'; $('chat').style.display = 'flex'; $('logout').style.display = 'inline-block';
+  if (!$('log').children.length) add('أهلاً ' + p.full_name + '. اكتب «ابدأ» ليعرض لك المخطِّط أين وصلت وحدتك.', 'bot');
+}
+
+$('login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginErr').textContent = ''; $('loginBtn').disabled = true;
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  $('loginBtn').disabled = false; $('password').value = '';
+  if (error) { $('loginErr').textContent = 'تعذّر الدخول: تحقّق من البريد وكلمة المرور.'; return; }
+  showApp(data.session);
+});
+
+$('logout').addEventListener('click', async () => { await sb.auth.signOut(); $('log').innerHTML = ''; showApp(null); });
+
+async function send() {
+  const text = $('input').value.trim();
+  if (!text) return;
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return showApp(null);
+  add(text, 'me'); $('input').value = ''; $('send').disabled = true; $('chatErr').textContent = '';
+  try {
+    const r = await fetch(AGENT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+      body: JSON.stringify({ message: text })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { $('chatErr').textContent = j.error || 'انتهت الجلسة، سجّل الدخول من جديد.'; return; }
+    if (!r.ok) throw new Error(r.status);
+    add(j.reply || '(لا رد)', 'bot');
+  } catch (err) {
+    $('chatErr').textContent = 'تعذّر الوصول إلى المخطِّط الآن. حاول بعد قليل.';
+  } finally { $('send').disabled = false; }
+}
+$('send').addEventListener('click', send);
+$('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+
+sb.auth.onAuthStateChange((_evt, session) => { if (!session) showApp(null); });
+const { data: { session } } = await sb.auth.getSession();
+showApp(session);
+</script>
+</body>
+</html>
