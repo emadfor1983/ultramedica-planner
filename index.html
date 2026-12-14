@@ -31,6 +31,10 @@
   .icon.on { background:var(--err); }
   .toggle { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-top:8px; }
   .toggle input { width:auto; }
+  #uploadPanel { display:none; margin-top:10px; }
+  #uploadPanel select, #uploadPanel input { margin-bottom:4px; }
+  select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 </style>
 </head>
 <body>
@@ -57,8 +61,26 @@
     <div id="log"></div>
     <div class="row">
       <textarea id="input" placeholder="اكتب رسالتك للمخطِّط..."></textarea>
+      <button id="attach" class="icon ghost" title="رفع مرفق" aria-label="رفع مرفق">📎</button>
       <button id="mic" class="icon" title="تحدّث" aria-label="تحدّث">🎤</button>
       <button id="send">إرسال</button>
+    </div>
+    <div class="card" id="uploadPanel">
+      <b>رفع مرفق للمعالجة</b>
+      <label for="upFile">الملف (Excel أو CSV أو PDF أو Word، حتى 20 ميغا)</label>
+      <input id="upFile" type="file" accept=".xlsx,.xls,.csv,.pdf,.docx">
+      <div class="grid2">
+        <div><label for="upCat">نوع المرفق</label>
+          <select id="upCat">
+            <option>مبيعات مستحضرات</option><option>أرقام تسويقية</option><option>دعم مادي</option>
+            <option>عينات طبية</option><option>نماذج ومواد</option><option>أخرى</option>
+          </select></div>
+        <div><label for="upPeriod">الفترة (مثل 2026 أو Q3-2026)</label><input id="upPeriod" type="text"></div>
+      </div>
+      <div id="upUnitWrap" style="display:none"><label for="upUnit">الوحدة</label><select id="upUnit"></select></div>
+      <label for="upNote">ملاحظة (اختياري)</label><input id="upNote" type="text">
+      <div style="margin-top:12px;display:flex;gap:8px"><button id="upGo">ارفع وعالج</button><button class="ghost" id="upCancel">إلغاء</button></div>
+      <div class="note" id="upStatus"></div>
     </div>
     <label class="toggle"><input type="checkbox" id="speak" checked> اقرأ ردود المخطِّط بصوت عالٍ</label>
     <div class="err" id="chatErr"></div>
@@ -73,6 +95,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SUPABASE_URL = 'https://pjfhgshpsukpkgplcelx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_wdgVEAfq5XlX9HEwty4Jtw_KzJEDQEE';
 const AGENT_URL = 'https://segatech-website.app.n8n.cloud/webhook/mkt27-planner';
+const ATTACH_URL = 'https://segatech-website.app.n8n.cloud/webhook/mkt27-attachment';
+let ME = null;
 
 const ROLE_AR = { manager: 'مدير وحدة', mkt_admin: 'إدارة التسويق', ceo: 'المدير التنفيذي' };
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -99,6 +123,12 @@ async function showApp(session) {
     await sb.auth.signOut();
     return;
   }
+  ME = p;
+  if (p.role === 'ceo' || p.role === 'mkt_admin') {
+    const { data: units } = await sb.from('units').select('code, name_ar').order('code');
+    $('upUnit').innerHTML = (units || []).map(u => `<option value="${u.code}" ${u.code === p.unit_code ? 'selected' : ''}>${u.code} · ${u.name_ar}</option>`).join('');
+    $('upUnitWrap').style.display = 'block';
+  }
   $('who').textContent = `${p.full_name} · ${ROLE_AR[p.role] || p.role} · ${p.unit_code}`;
   $('login').style.display = 'none'; $('chat').style.display = 'flex'; $('logout').style.display = 'inline-block';
   if (!$('log').children.length) add('أهلاً ' + p.full_name + '. اكتب «ابدأ» ليعرض لك المخطِّط أين وصلت وحدتك.', 'bot');
@@ -115,8 +145,8 @@ $('login').addEventListener('submit', async (e) => {
 
 $('logout').addEventListener('click', async () => { await sb.auth.signOut(); $('log').innerHTML = ''; showApp(null); });
 
-async function send() {
-  const text = $('input').value.trim();
+async function send(preset) {
+  const text = (typeof preset === 'string' ? preset : $('input').value).trim();
   if (!text) return;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return showApp(null);
@@ -137,7 +167,45 @@ async function send() {
     $('chatErr').textContent = 'تعذّر الوصول إلى المخطِّط الآن. حاول بعد قليل.';
   } finally { $('send').disabled = false; }
 }
-$('send').addEventListener('click', send);
+$('send').addEventListener('click', () => send());
+
+$('attach').addEventListener('click', () => {
+  const p = $('uploadPanel'); p.style.display = p.style.display === 'block' ? 'none' : 'block';
+});
+$('upCancel').addEventListener('click', () => { $('uploadPanel').style.display = 'none'; });
+$('upGo').addEventListener('click', async () => {
+  const f = $('upFile').files[0];
+  const st = $('upStatus');
+  if (!f) { st.textContent = 'اختر ملفاً أولاً.'; return; }
+  if (f.size > 20 * 1024 * 1024) { st.textContent = 'الملف أكبر من 20 ميغا.'; return; }
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!['xlsx','xls','csv','pdf','docx'].includes(ext)) { st.textContent = 'نوع الملف غير مدعوم. المدعوم: Excel وCSV وPDF وWord (docx).'; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return showApp(null);
+  const unit = ($('upUnitWrap').style.display === 'block' ? $('upUnit').value : ME.unit_code);
+  const path = `${unit}/${crypto.randomUUID()}.${ext}`;
+  $('upGo').disabled = true;
+  try {
+    st.textContent = 'جاري الرفع...';
+    const up = await sb.storage.from('uploads').upload(path, f, { contentType: f.type || undefined });
+    if (up.error) throw new Error('رفع الملف: ' + up.error.message);
+    const ins = await sb.from('attachments').insert({ unit_code: unit, file_path: path, file_name: f.name, mime_type: f.type,
+      category: $('upCat').value, period: $('upPeriod').value.trim() || null, note: $('upNote').value.trim() || null }).select('code').single();
+    if (ins.error) throw new Error('تسجيل المرفق: ' + ins.error.message);
+    const code = ins.data.code;
+    st.textContent = `تم الرفع (${code}). المخطِّط يقرأ الملف ويستخرج الأرقام، قد يأخذ دقيقة...`;
+    const r = await fetch(ATTACH_URL, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+      body: JSON.stringify({ attachment_code: code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('معالجة الملف: ' + r.status));
+    add(`📎 ${f.name} (${code})\nاستُخرج ${j.count} رقماً مقترحاً.\n\n${j.summary || ''}`, 'bot');
+    st.textContent = ''; $('upFile').value = ''; $('upNote').value = ''; $('uploadPanel').style.display = 'none';
+    send(`رفعت المرفق ${code}. راجع معي الأرقام المستخرجة منه.`);
+  } catch (err) {
+    st.textContent = 'تعذّر: ' + err.message;
+  } finally { $('upGo').disabled = false; }
+});
 $('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
 
 // ---- Voice: speech-to-text (mic) and text-to-speech (replies), in the browser ----
