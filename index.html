@@ -27,6 +27,10 @@
   .row { display:flex; gap:8px; align-items:flex-end; }
   .row textarea { resize:vertical; min-height:48px; }
   .note { font-size:12px; color:var(--muted); margin-top:8px; }
+  .icon { width:48px; height:48px; padding:0; font-size:20px; flex:none; }
+  .icon.on { background:var(--err); }
+  .toggle { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-top:8px; }
+  .toggle input { width:auto; }
 </style>
 </head>
 <body>
@@ -53,8 +57,10 @@
     <div id="log"></div>
     <div class="row">
       <textarea id="input" placeholder="اكتب رسالتك للمخطِّط..."></textarea>
+      <button id="mic" class="icon" title="تحدّث" aria-label="تحدّث">🎤</button>
       <button id="send">إرسال</button>
     </div>
+    <label class="toggle"><input type="checkbox" id="speak" checked> اقرأ ردود المخطِّط بصوت عالٍ</label>
     <div class="err" id="chatErr"></div>
     <div class="note">كل ما تحفظه يُسجَّل باسم حسابك ووحدتك فقط.</div>
   </section>
@@ -124,13 +130,63 @@ async function send() {
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { $('chatErr').textContent = j.error || 'انتهت الجلسة، سجّل الدخول من جديد.'; return; }
     if (!r.ok) throw new Error(r.status);
-    add(j.reply || '(لا رد)', 'bot');
+    if (!j.reply) throw new Error('empty');
+    add(j.reply, 'bot');
+    say(j.reply);
   } catch (err) {
     $('chatErr').textContent = 'تعذّر الوصول إلى المخطِّط الآن. حاول بعد قليل.';
   } finally { $('send').disabled = false; }
 }
 $('send').addEventListener('click', send);
 $('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+
+// ---- Voice: speech-to-text (mic) and text-to-speech (replies), in the browser ----
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if (!SR) {
+  $('mic').style.display = 'none';
+} else {
+  rec = new SR();
+  rec.lang = 'ar-SY';
+  rec.interimResults = true;
+  rec.continuous = false;
+  let finalText = '';
+  rec.onstart = () => { listening = true; finalText = ''; $('mic').classList.add('on'); $('mic').textContent = '■'; };
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    $('input').value = (finalText + interim).trim();
+  };
+  rec.onerror = (e) => {
+    if (e.error === 'not-allowed') $('chatErr').textContent = 'اسمح للمتصفح باستخدام الميكروفون ثم حاول مجدداً.';
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') $('chatErr').textContent = 'تعذّر التعرف على الصوت، حاول مجدداً.';
+  };
+  rec.onend = () => {
+    listening = false; $('mic').classList.remove('on'); $('mic').textContent = '🎤';
+    if (finalText.trim()) send();
+  };
+  $('mic').addEventListener('click', () => {
+    if (listening) { rec.stop(); return; }
+    window.speechSynthesis && speechSynthesis.cancel();
+    $('chatErr').textContent = '';
+    try { rec.start(); } catch (_) {}
+  });
+}
+
+function say(text) {
+  if (!$('speak').checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[*#_`>|]/g, ' '));
+  u.lang = 'ar-SA';
+  const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith('ar'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+$('speak').addEventListener('change', () => { if (!$('speak').checked && window.speechSynthesis) speechSynthesis.cancel(); });
+if (window.speechSynthesis) speechSynthesis.getVoices();
 
 sb.auth.onAuthStateChange((_evt, session) => { if (!session) showApp(null); });
 const { data: { session } } = await sb.auth.getSession();
